@@ -4,6 +4,10 @@ import wixData from 'wix-data';
 const COLLECTION = 'LiveFramePhotos';
 const FOLDER = '/live-frame-meta-glasses';
 
+// Moderation switch. false = every incoming photo waits for human approval
+// before it shows on the wall. true = open-mic: photos go live immediately.
+const DEFAULT_APPROVED = false;
+
 /**
  * Take a downloaded photo, push it into the Wix Media Manager, and record a row
  * in the LiveFramePhotos collection. That row is what the live gallery reads.
@@ -42,7 +46,10 @@ export async function saveIncomingPhoto({ buffer, mimeType, caption = '', from =
             source: 'meta-glasses',
             fromNumber: from,
             whatsappMessageId,
-            receivedAt: nowIso()
+            receivedAt: nowIso(),
+            // Moderation: new photos stay hidden until a human approves them.
+            // Flip DEFAULT_APPROVED to true to auto-publish (open-mic mode).
+            approved: DEFAULT_APPROVED
         },
         { suppressAuth: true }
     );
@@ -51,25 +58,65 @@ export async function saveIncomingPhoto({ buffer, mimeType, caption = '', from =
 }
 
 /**
- * Read the latest photos for the live gallery. Called from the page via a web
- * method (see gallery.web.js).
+ * Read the latest APPROVED photos for the live gallery. Called from the page
+ * via a web method (see gallery.web.js). Unapproved photos never reach here.
  */
 export async function listLatestPhotos(limit = 30) {
     const res = await wixData
         .query(COLLECTION)
+        .eq('approved', true)
         .descending('receivedAt')
         .limit(limit)
         .find({ suppressAuth: true });
 
-    return res.items.map((it) => ({
-        _id: it._id,
-        title: it.title,
-        image: it.image,
-        receivedAt: it.receivedAt
-    }));
+    return res.items.map(toPublicItem);
+}
+
+/**
+ * Read photos still waiting for approval — the moderation queue. Backend/admin
+ * only; exposed through an Admin-gated web method, never to visitors.
+ */
+export async function listPendingPhotos(limit = 50) {
+    const res = await wixData
+        .query(COLLECTION)
+        .eq('approved', false)
+        .ascending('receivedAt')
+        .limit(limit)
+        .find({ suppressAuth: true });
+
+    return res.items.map(toPublicItem);
+}
+
+/**
+ * Approve or un-approve a single photo by id. Returns the updated row.
+ * Approving makes it appear on the live wall on the gallery's next refresh.
+ *
+ * @param {string} photoId  the _id of the LiveFramePhotos row
+ * @param {boolean} approved
+ */
+export async function setPhotoApproval(photoId, approved) {
+    const existing = await wixData.get(COLLECTION, photoId, { suppressAuth: true });
+    if (!existing) {
+        throw new Error(`photo not found: ${photoId}`);
+    }
+    existing.approved = !!approved;
+    const updated = await wixData.update(COLLECTION, existing, { suppressAuth: true });
+    return toPublicItem(updated);
 }
 
 // --- small helpers ---------------------------------------------------------
+
+// Shape a collection row for the client. `approved` is included so a
+// moderation UI can show state; the public gallery simply ignores it.
+function toPublicItem(it) {
+    return {
+        _id: it._id,
+        title: it.title,
+        image: it.image,
+        receivedAt: it.receivedAt,
+        approved: it.approved === true
+    };
+}
 
 function extForMime(mime) {
     if (mime.includes('png')) return 'png';

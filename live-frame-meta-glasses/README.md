@@ -49,9 +49,14 @@ partnership.
 | `backend/http-functions.js` | WhatsApp webhook: GET verify + POST receive |
 | `backend/whatsapp.js` | Fetch/download media from the WhatsApp Graph API |
 | `backend/media.js` | Upload to Wix Media Manager, write + query the collection |
-| `backend/gallery.web.js` | Web method the page calls to read the live feed |
-| `pages/liveGallery.js` | velo-hooks live gallery that updates automatically |
-| `docs/setup.md` | Step-by-step: WhatsApp app, secrets, collection, deploy |
+| `backend/gallery.web.js` | Web methods: public feed + Admin moderation queue/approve |
+| `pages/liveGallery.js` | velo-hooks live gallery (shows approved photos) |
+| `pages/moderation.js` | velo-hooks admin queue to approve/reject incoming photos |
+| `docs/setup.md` | Step-by-step: WhatsApp app, secrets, collection, moderation, deploy |
+
+> **Moderation is on by default:** incoming photos wait in an admin queue until
+> approved, so nothing hits the wall unvetted. Flip `DEFAULT_APPROVED` in
+> `backend/media.js` to `true` for an open-mic wall.
 
 ## Quick start
 
