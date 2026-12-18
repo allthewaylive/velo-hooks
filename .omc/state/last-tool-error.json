@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"cd ~/Downloads/velo-hooks && gh pr create --repo yoavaa/velo-hooks --title \\\"Fix visibility typo, README bugs, add bindInput/bindText\\\" --body \\\"$(cat <<'EOF'\\n## What's fixed\\n\\n**Bug: fi...",
+  "error": "Exit code 1\nWarning: 1 uncommitted change\naborted: you must first push the current branch to a remote, or use the --head flag",
+  "timestamp": "2026-04-26T09:00:16.148Z",
+  "retry_count": 1
+}
